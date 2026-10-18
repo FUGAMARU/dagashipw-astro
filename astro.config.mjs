@@ -7,6 +7,11 @@ import { defineConfig } from "astro/config"
 // https://astro.build/config
 export default defineConfig({
   site: "https://dagashi.pw",
+  security: {
+    // SSR時(のAstro.urlがlocalhostにならないよう、本番ドメインを許可する
+    // この設定が無いと、検索ページのOGPにlocalhostのURLが出てしまう
+    allowedDomains: [{ hostname: "dagashi.pw" }]
+  },
   integrations: [react(), sitemap(), partytown()],
   adapter: node({
     mode: "standalone"
