@@ -11,8 +11,6 @@
 
   > .header {
     position: relative;
-    display: flex;
-    justify-content: space-between;
     padding-right: 12px;
 
     > .language {
@@ -22,8 +20,7 @@
       display: grid;
       place-items: center;
       width: fit-content;
-      padding: 4px var(--padding-side) 4px
-        calc(var(--padding-side) + calc(var(--left-minus-margin) * -1));
+      padding: 4px var(--padding-side) 4px calc(var(--padding-side) - var(--left-minus-margin));
       margin-left: var(--left-minus-margin);
       border-bottom-right-radius: 4px;
       transform: skew(-28deg);
@@ -31,7 +28,6 @@
       > .text {
         @mixin noto-sans-text-adjust;
 
-        display: inline-block;
         font-family: Gabarito, "Noto Sans JP", sans-serif;
         font-size: 12px;
         transform: skew(28deg);
@@ -48,14 +44,60 @@
       right: 8px;
 
       > .icon {
+        display: inline-flex;
         width: 16px;
         height: 16px;
 
-        &.Check {
-          fill: var(--color-white);
+        > .symbol {
+          display: inline-flex;
+
+          &.Check {
+            fill: var(--color-white);
+          }
+
+          &[hidden] {
+            display: none;
+          }
         }
       }
     }
+  }
+
+  > .content {
+    /* stylelint-disable css-modules-kit/no-unused-class-names -- Shikiで生成するHTMLにクラスを付与する */
+    > .listing {
+      padding: 8px 0;
+      overflow: auto;
+
+      /* destyle.cssのフォント指定を戻し、シャドウDOMで表示していたときと行の高さを揃える */
+      font-family: revert;
+      font-size: revert;
+
+      > .source {
+        font-family: "HackGen35", monospace;
+        font-size: 12px;
+        line-height: 1.45;
+        counter-reset: step;
+
+        > .line {
+          font-style: normal;
+
+          &::before {
+            /* シャドウDOMで表示していたときと行番号欄の幅を揃える */
+            box-sizing: content-box;
+            display: inline-block;
+            width: 42px;
+            margin-right: 10px;
+            color: var(--color-text-gray);
+            text-align: center;
+            content: counter(step);
+            counter-increment: step;
+            border-right: solid 2px var(--color-codeblock-border);
+          }
+        }
+      }
+    }
+    /* stylelint-enable css-modules-kit/no-unused-class-names */
   }
 }
 
@@ -79,6 +121,13 @@
           width: 18px;
           height: 18px;
         }
+      }
+    }
+
+    > .content {
+      /* stylelint-disable-next-line css-modules-kit/no-unused-class-names -- Shikiで生成するHTMLにクラスを付与する */
+      > .listing > .source {
+        font-size: 14px;
       }
     }
   }

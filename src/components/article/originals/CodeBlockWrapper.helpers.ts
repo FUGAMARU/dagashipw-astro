@@ -1,11 +1,12 @@
+import { createTimeline } from "animejs"
+import { codeToHtml, getTokenStyleObject } from "shiki"
+
+import styles from "@/components/article/originals/CodeBlock.module.css"
+import { CODE_BLOCK_ID_PREFIX } from "@/constants/element"
 import { isDefined, isValidString } from "@/utils"
 import { determineWhiteTextColor } from "@/utils/color"
 
-/** コピーアイコンのフェードアニメーションのDuration (ms) */
-export const COPY_ICON_FADE_ANIMATION_DURATION = 300
-
-/** コピーアイコン押下後チェックマークを表示している時間 (ms) */
-export const CHECK_ICON_DISPLAY_DURATION = 3000
+import type { ShikiTransformer } from "shiki"
 
 /** 言語情報 */
 export type CodeBlockLanguageInfo = {
@@ -1164,5 +1165,139 @@ export const getLanguageInfo = (
     label: applicableLanguageInfo.label,
     themeColor: applicableLanguageInfo.themeColor,
     isLabelWhite
+  }
+}
+
+/** Shikiの出力をコードブロックの表示に合わせる */
+const codeBlockTransformer = {
+  /**
+   * 斜体だけを解除し、太字や下線などは維持する
+   *
+   * @param lines - Shikiが生成したトークンを行ごとに並べた配列
+   */
+  tokens(lines): void {
+    for (const line of lines) {
+      for (const token of line) {
+        const style = token.htmlStyle ?? getTokenStyleObject(token)
+
+        if (style["font-style"] === "italic") {
+          token.htmlStyle = { ...style }
+          delete token.htmlStyle["font-style"]
+        }
+      }
+    }
+  },
+  /**
+   * スクロール領域にクラスを付ける
+   *
+   * @param node - Shikiが生成したスクロール領域
+   */
+  pre(node): void {
+    this.addClassToHast(node, styles.listing)
+  },
+  /**
+   * コード本文にクラスを付ける
+   *
+   * @param node - Shikiが生成したコード本文
+   */
+  code(node): void {
+    this.addClassToHast(node, styles.source)
+  },
+  /**
+   * 行番号を付ける対象にクラスを付ける
+   *
+   * @param node - Shikiが生成したコードの行
+   */
+  line(node): void {
+    this.addClassToHast(node, styles.line)
+  }
+} as const satisfies ShikiTransformer
+
+/**
+ * Shikiでハイライト済みのHTMLを取得する
+ *
+ * @param lang - コードフェンスで指定された言語
+ * @param code - コードの本文
+ * @returns ハイライト済みのHTML
+ */
+export const getHighlightCodeBlockHtml = (lang: string, code: string): Promise<string> => {
+  return codeToHtml(code, {
+    // Monokaiの背景色を透過させ、コードブロック本体の背景を表示する
+    colorReplacements: { "#272822": "transparent" },
+    lang: lang,
+    theme: "monokai",
+    transformers: [codeBlockTransformer]
+  })
+}
+
+/** コピーアイコンのフェードにかける時間 (ms) */
+const COPY_ICON_FADE_DURATION = 300
+/** コピー成功後にチェックアイコンを表示する時間 (ms) */
+const CHECK_ICON_DISPLAY_DURATION = 3000
+
+/** コードブロックのコピーボタンを有効にする */
+export const enableCodeBlockCopyButton = (): void => {
+  const { clipboard } = navigator
+
+  for (const block of document.querySelectorAll(`[id^="${CODE_BLOCK_ID_PREFIX.container}"]`)) {
+    const { id } = block
+    const button = document.getElementById(`${CODE_BLOCK_ID_PREFIX.copyButton}${id}`)
+    const indicator = document.getElementById(`${CODE_BLOCK_ID_PREFIX.copyIndicator}${id}`)
+    const copyIcon = document.getElementById(`${CODE_BLOCK_ID_PREFIX.copyIcon}${id}`)
+    const checkIcon = document.getElementById(`${CODE_BLOCK_ID_PREFIX.checkIcon}${id}`)
+
+    if (
+      !(button instanceof HTMLButtonElement) ||
+      !isDefined(indicator) ||
+      !isDefined(copyIcon) ||
+      !isDefined(checkIcon)
+    ) {
+      continue
+    }
+
+    /** コードをコピーし、成功時にチェックアイコンを表示する */
+    const handleCopyButtonClick = async (): Promise<void> => {
+      if (!isDefined(clipboard)) {
+        return
+      }
+
+      try {
+        const code: unknown = JSON.parse(button.value)
+        if (typeof code !== "string") {
+          return
+        }
+
+        // TODO: iPhoneでコピー後のアニメーションが発火するか実機で確認する
+        await clipboard.writeText(code)
+      } catch {
+        return
+      }
+
+      createTimeline({
+        defaults: { ease: "linear", duration: COPY_ICON_FADE_DURATION }
+      })
+        .add(indicator, {
+          opacity: 0,
+          /** フェードアウト後にチェックアイコンを表示する */
+          onComplete: () => {
+            copyIcon.hidden = true
+            checkIcon.hidden = false
+          }
+        })
+        .add(indicator, { opacity: 1 })
+        .add(indicator, {
+          opacity: 0,
+          delay: CHECK_ICON_DISPLAY_DURATION,
+          /** チェックアイコンをフェードアウトして元に戻す */
+          onComplete: () => {
+            copyIcon.hidden = false
+            checkIcon.hidden = true
+          }
+        })
+        .add(indicator, { opacity: 1 })
+    }
+
+    button.addEventListener("click", handleCopyButtonClick)
+    button.hidden = false
   }
 }

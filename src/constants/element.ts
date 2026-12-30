@@ -19,3 +19,12 @@ export const KEYWORD_INPUT_NAME = "keyword"
 
 /** Inserter要素のID */
 export const INSERTER_CONTAINER_ID = "inserter-wrapper"
+
+/** コードブロック関連要素のIDの接頭辞 */
+export const CODE_BLOCK_ID_PREFIX = {
+  container: "code-block-",
+  copyButton: "copy-button-",
+  copyIndicator: "copy-indicator-",
+  copyIcon: "copy-icon-",
+  checkIcon: "check-icon-"
+} as const

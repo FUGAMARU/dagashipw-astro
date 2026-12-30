@@ -1,23 +1,37 @@
 ---
+import { randomUUID } from "node:crypto"
+
 import { CodeBlock } from "@/components/article/originals/CodeBlock"
 import {
-  CHECK_ICON_DISPLAY_DURATION,
-  COPY_ICON_FADE_ANIMATION_DURATION,
+  getHighlightCodeBlockHtml,
   getLanguageInfo
 } from "@/components/article/originals/CodeBlockWrapper.helpers"
+import { CODE_BLOCK_ID_PREFIX } from "@/constants/element"
+
+/** Props */
+type Props = {
+  /** コードフェンスで指定された言語 */
+  lang: string
+  /** コードフェンスの本文 */
+  code: string
+}
 
 const { lang, code } = Astro.props // Props名はastro-remoteにより固定 https://github.com/natemoo-re/astro-remote#codeblock-
+const languageInfo = getLanguageInfo(lang)
+const highlightedHtml = await getHighlightCodeBlockHtml(lang, code)
+const codeBlockId = `${CODE_BLOCK_ID_PREFIX.container}${randomUUID()}`
 ---
 
 <CodeBlock
-  animationInfo={{
-    copyIconFadeAnimationDuration: COPY_ICON_FADE_ANIMATION_DURATION,
-    checkIconDisplayDuration: CHECK_ICON_DISPLAY_DURATION
-  }}
-  client:only="react"
   code={code}
-  languageInfo={{
-    keyword: lang,
-    ...getLanguageInfo(lang)
-  }}
+  highlightedHtml={highlightedHtml}
+  id={codeBlockId}
+  languageInfo={languageInfo}
 />
+
+<script>
+  import { enableCodeBlockCopyButton } from "@/components/article/originals/CodeBlockWrapper.helpers"
+
+  // ビルド時に出力したコードブロックのコピーボタンを有効にする
+  enableCodeBlockCopyButton()
+</script>
